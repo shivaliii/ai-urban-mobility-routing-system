@@ -1,0 +1,2561 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vadodara Intelligent Routing</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://leaflet.github.io/Leaflet.heat/dist/leaflet-heat.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet">
+    <style>
+        .ms {
+            font-family: 'Material Symbols Rounded';
+            font-size: 20px;
+            font-style: normal;
+            font-weight: normal;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            -webkit-font-feature-settings: 'liga';
+            font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+            vertical-align: middle;
+        }
+    </style>
+
+    <style>
+        :root {
+            --panel: #ffffff;
+            --surface: #f8f9fa;
+            --surface2: #f1f3f4;
+            --border: #dadce0;
+            --border-soft: rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 1px 3px rgba(60, 64, 67, .3), 0 4px 8px rgba(60, 64, 67, .15);
+            --shadow-xl: 0 1px 3px rgba(60, 64, 67, .3), 0 8px 24px rgba(60, 64, 67, .18);
+            --shadow-sm: 0 1px 2px rgba(60, 64, 67, .2), 0 2px 6px rgba(60, 64, 67, .1);
+            --blue: #1a73e8;
+            --blue-hover: #1557b0;
+            --blue-light: #e8f0fe;
+            --blue-mid: #4285f4;
+            --green: #1e8e3e;
+            --green-light: #e6f4ea;
+            --red: #d93025;
+            --red-light: #fce8e6;
+            --amber: #f29900;
+            --amber-light: #fef7e0;
+            --violet: #7c3aed;
+            --violet-light: #f3eeff;
+            --emerald: #188038;
+            --text: #202124;
+            --text-sec: #5f6368;
+            --text-muted: #9aa0a6;
+            --route-main: #4285f4;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body,
+        html {
+            height: 100%;
+            font-family: 'DM Sans', sans-serif;
+            background: #e8eaed;
+            overflow: hidden;
+            color: var(--text);
+        }
+
+        #map {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+
+        /* ═══════════════════════════════
+           TOP BAR — Google Maps style
+        ═══════════════════════════════ */
+        .topbar {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: fit-content;
+            pointer-events: none;
+        }
+
+        .search-bar {
+            background: var(--panel);
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+            height: 50px;
+            display: flex;
+            align-items: center;
+            padding: 0 18px 0 18px;
+            gap: 10px;
+            flex: none;
+            width: fit-content;
+            pointer-events: all;
+            border: 1.5px solid transparent;
+            transition: box-shadow 0.2s;
+        }
+
+        .search-bar:hover {
+            box-shadow: var(--shadow-xl);
+        }
+
+        /* ── Real-Time Clock Pill ── */
+        .clock-pill {
+            background: var(--panel);
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+            height: 50px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 16px;
+            pointer-events: all;
+            flex-shrink: 0;
+            border: 1.5px solid transparent;
+        }
+
+        .clock-icon {
+            font-size: 16px;
+            line-height: 1;
+        }
+
+        .clock-body {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0px;
+            flex-shrink: 0;
+        }
+
+        #clock-time {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -0.4px;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #clock-date {
+            font-size: 9.5px;
+            font-weight: 500;
+            color: var(--text-muted);
+            letter-spacing: 0.2px;
+            text-transform: uppercase;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .brand-logo .logo-dots {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2.5px;
+            width: 14px;
+        }
+
+        .brand-logo .logo-dots span {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+        }
+
+        .brand-logo .logo-dots span:nth-child(1) {
+            background: #4285f4;
+        }
+
+        .brand-logo .logo-dots span:nth-child(2) {
+            background: #ea4335;
+        }
+
+        .brand-logo .logo-dots span:nth-child(3) {
+            background: #34a853;
+        }
+
+        .brand-logo .logo-dots span:nth-child(4) {
+            background: #fbbc04;
+        }
+
+        .brand-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -0.3px;
+        }
+
+        .divider-v {
+            width: 1px;
+            height: 22px;
+            background: var(--border);
+            flex-shrink: 0;
+        }
+
+        .search-hint {
+            flex: 1;
+            font-size: 13.5px;
+            color: var(--text-sec);
+        }
+
+        .ai-chip {
+            background: linear-gradient(135deg, #4285f4 0%, #0f9d58 100%);
+            color: white;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 12px;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+
+        /* ═══════════════════════════════
+           MAIN SIDE PANEL
+        ═══════════════════════════════ */
+        .panel {
+            position: fixed;
+            top: 74px;
+            left: 12px;
+            z-index: 1000;
+            width: 380px;
+            background: var(--panel);
+            border-radius: 0 0 16px 16px;
+            box-shadow: var(--shadow-xl);
+            max-height: calc(100vh - 86px);
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #dadce0 transparent;
+        }
+
+        .panel::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .panel::-webkit-scrollbar-thumb {
+            background: #dadce0;
+            border-radius: 4px;
+        }
+
+        /* ── Route Inputs ── */
+        .route-section {
+            padding: 14px 16px 12px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .point-rows {
+            display: flex;
+            gap: 10px;
+        }
+
+        .point-track {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 10px;
+            gap: 0;
+        }
+
+        .pt-dot-green {
+            width: 18px;
+            height: 24px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pt-line {
+            width: 2px;
+            flex: 1;
+            min-height: 14px;
+            background: repeating-linear-gradient(to bottom,
+                    #9aa0a6 0, #9aa0a6 3px,
+                    transparent 3px, transparent 7px);
+            margin: 4px 0;
+        }
+
+        .pt-dot-red {
+            width: 18px;
+            height: 24px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .point-fields {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .point-input {
+            background: var(--surface);
+            border-radius: 8px;
+            border: 1.5px solid var(--border);
+            padding: 9px 12px;
+            font-size: 13px;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 40px;
+            cursor: default;
+            transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+        }
+
+        .point-input:hover {
+            border-color: #aecbfa;
+            background: white;
+        }
+
+        .point-input .pi-label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .point-input .pi-coords {
+            font-family: 'DM Mono', monospace;
+            font-size: 11.5px;
+            color: var(--text);
+        }
+
+        .point-input .pi-empty {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .pi-place {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            flex: 1;
+        }
+
+        .place-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 240px;
+        }
+
+        .place-coords {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .place-loading {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-style: italic;
+            animation: geocode-pulse 1s ease infinite;
+        }
+
+        @keyframes geocode-pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        /* ── Instruction Banner ── */
+        #instruction {
+            margin: 10px 16px 0;
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--amber-light);
+            color: #7a4f00;
+            border: 1px solid #fde68a;
+        }
+
+        #instruction .inst-icon {
+            font-size: 14px;
+        }
+
+        /* ── Controls Section ── */
+        .controls-section {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Priority Select */
+        .field-label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .priority-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .ptab {
+            padding: 12px 10px;
+            border-radius: 12px;
+            border: 1.5px solid var(--border);
+            background: white;
+            font-size: 12px;
+            font-weight: 500;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--text-sec);
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.18s;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+        }
+
+        .ptab .ptab-icon {
+            font-size: 20px;
+            margin-bottom: 2px;
+        }
+
+        .ptab .ptab-title {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.2;
+        }
+
+        .ptab .ptab-sub {
+            font-size: 10.5px;
+            font-weight: 400;
+            color: var(--text-muted);
+            line-height: 1.2;
+        }
+
+        .ptab:hover {
+            border-color: #aecbfa;
+            background: var(--blue-light);
+        }
+
+        .ptab.active {
+            background: var(--blue-light);
+            border-color: var(--blue);
+            color: var(--blue);
+            box-shadow: 0 0 0 1px var(--blue);
+        }
+
+        .ptab.active .ptab-title {
+            color: var(--blue);
+        }
+
+        .ptab.active .ptab-sub {
+            color: #5a8dee;
+        }
+
+        /* Vehicle Buttons */
+        .vehicle-row {
+            display: flex;
+            gap: 6px;
+        }
+
+        .vbtn {
+            flex: 1;
+            padding: 8px 4px 7px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border);
+            background: white;
+            color: var(--text-sec);
+            font-size: 11px;
+            font-weight: 500;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            transition: all 0.15s;
+        }
+
+        .vbtn .vbtn-icon {
+            font-size: 18px;
+        }
+
+        .vbtn:hover {
+            border-color: #aecbfa;
+            color: var(--blue);
+            background: var(--blue-light);
+        }
+
+        .vbtn.active {
+            border-color: var(--blue);
+            background: var(--blue-light);
+            color: var(--blue);
+            font-weight: 600;
+        }
+
+        /* Traffic Slider */
+        .traffic-slider-wrap {
+            background: var(--surface);
+            border-radius: 10px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+        }
+
+        .traffic-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .traffic-time-badge {
+            background: var(--blue-light);
+            color: var(--blue);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 8px;
+        }
+
+        input[type=range] {
+            width: 100%;
+            accent-color: var(--blue);
+            height: 4px;
+            cursor: pointer;
+        }
+
+        .hour-ticks {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 4px;
+        }
+
+        .hour-ticks span {
+            font-size: 9.5px;
+            color: var(--text-muted);
+        }
+
+        /* Action Buttons */
+        .action-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .btn {
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: none;
+            font-size: 12.5px;
+            font-weight: 600;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            letter-spacing: -0.1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-clear {
+            background: var(--surface2);
+            color: var(--text-sec);
+            border: 1px solid var(--border);
+        }
+
+        .btn-clear:hover {
+            background: #e8eaed;
+        }
+
+        .btn-obstacle {
+            background: var(--red-light);
+            color: var(--red);
+            border: 1px solid #f5c6c3;
+        }
+
+        .btn-obstacle:hover {
+            background: #f5c6c3;
+        }
+
+        .btn-obstacle.active {
+            background: var(--red);
+            color: white;
+            box-shadow: 0 0 0 3px rgba(217, 48, 37, 0.2);
+        }
+
+        .btn-dstar {
+            background: var(--violet-light);
+            color: var(--violet);
+            border: 1px solid #d8b4fe;
+            grid-column: 1/-1;
+        }
+
+        .btn-dstar:hover {
+            background: #ede9fe;
+        }
+
+        .obs-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--red);
+            color: white;
+            font-size: 9px;
+            font-weight: 700;
+            min-width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            padding: 0 4px;
+        }
+
+        /* ── Route Stats Cards ── */
+        .stats-section {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stats-heading {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stats-heading::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            transition: box-shadow 0.15s;
+        }
+
+        .stat-card:hover {
+            box-shadow: var(--shadow-sm);
+        }
+
+        .stat-card.accent-blue {
+            border-left: 3px solid var(--blue);
+        }
+
+        .stat-card.accent-green {
+            border-left: 3px solid var(--green);
+        }
+
+        .stat-card.accent-amber {
+            border-left: 3px solid var(--amber);
+        }
+
+        .stat-card.accent-violet {
+            border-left: 3px solid var(--violet);
+        }
+
+        .stat-val {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -0.5px;
+            line-height: 1;
+            margin-bottom: 3px;
+        }
+
+        .stat-lbl {
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        /* ── Simulate Panel ── */
+        .sim-section {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sim-card {
+            background: linear-gradient(135deg, #e8f0fe 0%, #f1f8ff 100%);
+            border-radius: 12px;
+            padding: 12px;
+            border: 1px solid #c5d8f7;
+        }
+
+        .sim-card-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--blue);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .sim-card-sub {
+            font-size: 11px;
+            color: var(--text-sec);
+            margin-bottom: 10px;
+        }
+
+        .btn-simulate {
+            width: 100%;
+            background: var(--blue);
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.15s;
+        }
+
+        .btn-simulate:hover {
+            background: var(--blue-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.35);
+        }
+
+        .sim-progress-wrap {
+            margin-top: 8px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 6px;
+            height: 6px;
+            overflow: hidden;
+        }
+
+        .sim-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--blue), #34a853);
+            border-radius: 6px;
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+
+        .sim-status {
+            font-size: 11px;
+            color: var(--text-sec);
+            text-align: center;
+            margin-top: 5px;
+            min-height: 16px;
+        }
+
+        /* ── Trade-off Comparison ── */
+        .compare-section {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .compare-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .compare-table th {
+            text-align: left;
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            font-weight: 600;
+            padding: 4px 8px 6px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .compare-table td {
+            padding: 7px 8px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-sec);
+            font-size: 12px;
+        }
+
+        .compare-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .compare-table tr.active-mode td {
+            background: var(--blue-light);
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        .compare-table tr.active-mode td:first-child {
+            border-radius: 6px 0 0 6px;
+        }
+
+        .compare-table tr.active-mode td:last-child {
+            border-radius: 0 6px 6px 0;
+        }
+
+        .mode-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+
+        /* ── A* vs Dijkstra Benchmark ── */
+        .bench-section {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .bench-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 5px 0;
+        }
+
+        .bench-name {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-sec);
+            width: 58px;
+            flex-shrink: 0;
+        }
+
+        .bench-track {
+            flex: 1;
+            height: 8px;
+            background: var(--surface2);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .bench-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .bench-fill.astar {
+            background: linear-gradient(90deg, #4285f4, #1a73e8);
+        }
+
+        .bench-fill.dijkstra {
+            background: linear-gradient(90deg, #fbbc04, #f29900);
+        }
+
+        .bench-count {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text);
+            width: 58px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .speedup-banner {
+            margin-top: 8px;
+            background: var(--green-light);
+            border-radius: 8px;
+            padding: 7px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--emerald);
+            font-weight: 600;
+        }
+
+        .speedup-num {
+            background: var(--green);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+        }
+
+        /* ── D* Lite Result ── */
+        .dstar-section {
+            padding: 12px 16px;
+        }
+
+        .dstar-card {
+            background: var(--violet-light);
+            border-radius: 12px;
+            padding: 12px;
+            border: 1px solid #d8b4fe;
+        }
+
+        .dstar-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--violet);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dstar-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11.5px;
+            color: var(--text-sec);
+            padding: 3px 0;
+        }
+
+        .dstar-row strong {
+            color: var(--text);
+        }
+
+        .speedup-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--violet);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 7px;
+        }
+
+        /* ── Section title shared ── */
+        .sec-title {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sec-title .st-line {
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* ── Bottom attribution bar (Google Maps style) ── */
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            left: 0;
+            z-index: 999;
+            display: flex;
+            justify-content: flex-end;
+            padding: 4px 10px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(4px);
+            font-size: 10px;
+            color: var(--text-muted);
+            gap: 10px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* ── Zoom controls (Google style) ── */
+        .zoom-controls {
+            position: fixed;
+            right: 16px;
+            bottom: 36px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .zoom-btn {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: 300;
+            color: var(--text-sec);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.1s, color 0.1s;
+            line-height: 1;
+        }
+
+        .zoom-btn:first-child {
+            border-radius: 4px 4px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .zoom-btn:last-child {
+            border-radius: 0 0 4px 4px;
+        }
+
+        .zoom-btn:hover {
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        /* ── Map type toggle (top-right) ── */
+        .map-type-btn {
+            position: fixed;
+            right: 16px;
+            top: 12px;
+            z-index: 1000;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            padding: 8px 14px;
+            font-size: 11.5px;
+            font-weight: 600;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--text-sec);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s;
+        }
+
+        .map-type-btn:hover {
+            background: var(--surface);
+        }
+
+        /* ── Route legend chips (bottom left, above panel) ── */
+        .legend-bar {
+            position: fixed;
+            bottom: 28px;
+            left: 400px;
+            z-index: 999;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .legend-chip {
+            background: white;
+            border-radius: 16px;
+            box-shadow: var(--shadow-sm);
+            padding: 5px 11px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .legend-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+        }
+
+        /* Leaflet override */
+        .leaflet-div-icon {
+            background: transparent;
+            border: none;
+        }
+
+        .leaflet-control-attribution {
+            display: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ── Animate panel sections in ── */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stats-section,
+        .sim-section,
+        .compare-section,
+        .bench-section,
+        .dstar-section {
+            animation: fadeUp 0.3s ease both;
+        }
+
+        /* ── Loading pulse on route calc ── */
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .calculating .stat-val {
+            animation: pulse 1s infinite;
+        }
+
+        /* ══════════════════════════════════════
+           DARK MODE
+        ══════════════════════════════════════ */
+        body.dark-mode {
+            --panel: #1e2029;
+            --surface: #2a2d3a;
+            --surface2: #23263a;
+            --border: #3a3d4d;
+            --border-soft: rgba(255, 255, 255, 0.06);
+            --text: #e8eaed;
+            --text-sec: #9aa0a6;
+            --text-muted: #5f6368;
+            --shadow-lg: 0 1px 3px rgba(0, 0, 0, .5), 0 4px 8px rgba(0, 0, 0, .4);
+            --shadow-xl: 0 1px 3px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .4);
+            background: #13141a;
+        }
+
+        .dark-toggle {
+            position: fixed;
+            right: 16px;
+            top: 70px;
+            z-index: 1001;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            padding: 8px 12px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        body.dark-mode .dark-toggle {
+            background: #2a2d3a;
+        }
+
+        body.dark-mode .search-bar,
+        body.dark-mode .panel,
+        body.dark-mode .zoom-btn,
+        body.dark-mode .map-type-btn,
+        body.dark-mode .dark-toggle,
+        body.dark-mode .legend-chip,
+        body.dark-mode .bottom-bar {
+            background: #1e2029;
+            color: var(--text);
+        }
+
+        body.dark-mode .point-input {
+            background: #2a2d3a;
+            border-color: #3a3d4d;
+        }
+
+        body.dark-mode .ptab {
+            background: #2a2d3a;
+            border-color: #3a3d4d;
+        }
+
+        body.dark-mode .ptab.active {
+            background: #1a3a6e;
+            border-color: var(--blue);
+        }
+
+        body.dark-mode .vbtn {
+            background: #2a2d3a;
+            border-color: #3a3d4d;
+        }
+
+        body.dark-mode .stat-card {
+            background: #2a2d3a;
+        }
+
+        body.dark-mode .dstar-card {
+            background: #2a2d3a;
+            border-color: #3a3d4d;
+        }
+
+        body.dark-mode .sim-card {
+            background: #2a2d3a;
+            border-color: #3a3d4d;
+        }
+
+        body.dark-mode .compare-table th {
+            background: #23263a;
+        }
+
+        body.dark-mode .compare-table tr:hover td {
+            background: #2a2d3a;
+        }
+
+        /* ══════════════════════════════════════
+           GRAPH STATS CARD (shown on load)
+        ══════════════════════════════════════ */
+        .graph-stats-section {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .graph-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .gs-card {
+            background: var(--surface);
+            border-radius: 10px;
+            padding: 9px 8px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .gs-val {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--blue);
+            letter-spacing: -0.3px;
+        }
+
+        .gs-lbl {
+            font-size: 9.5px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-top: 2px;
+            font-weight: 500;
+        }
+
+        /* ══════════════════════════════════════
+           ALGORITHM COMPLEXITY PANEL
+        ══════════════════════════════════════ */
+        .algo-section {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .algo-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .algo-card {
+            background: var(--surface);
+            border-radius: 10px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+        }
+
+        .algo-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .algo-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .algo-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-family: 'DM Mono', monospace;
+        }
+
+        .algo-badge.blue {
+            background: var(--blue-light);
+            color: var(--blue);
+        }
+
+        .algo-badge.violet {
+            background: var(--violet-light);
+            color: var(--violet);
+        }
+
+        .algo-complexity {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            color: var(--text-sec);
+            margin-bottom: 3px;
+        }
+
+        .algo-desc {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* ══════════════════════════════════════
+           WHY THIS ROUTE CARD
+        ══════════════════════════════════════ */
+        .why-section {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            animation: fadeUp 0.3s ease both;
+        }
+
+        .why-card {
+            background: linear-gradient(135deg, var(--blue-light) 0%, #f0f4ff 100%);
+            border-radius: 10px;
+            padding: 11px 13px;
+            border: 1px solid #c5d8fd;
+            margin-top: 8px;
+        }
+
+        body.dark-mode .why-card {
+            background: #1a2a4a;
+            border-color: #2a4a8a;
+        }
+
+        .why-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .why-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .why-label {
+            font-size: 10.5px;
+            color: var(--text-sec);
+            flex: 1;
+        }
+
+        .why-bar-wrap {
+            flex: 2;
+            height: 6px;
+            background: rgba(26, 115, 232, 0.15);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .why-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: var(--blue);
+            transition: width 0.5s ease;
+        }
+
+        .why-pct {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--blue);
+            width: 28px;
+            text-align: right;
+            font-family: 'DM Mono', monospace;
+        }
+
+        .why-note {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            padding-top: 7px;
+            border-top: 1px solid rgba(26, 115, 232, 0.15);
+            line-height: 1.4;
+            font-style: italic;
+        }
+
+        /* ══════════════════════════════════════
+           EXPORT ROUTE BUTTON
+        ══════════════════════════════════════ */
+        .export-section {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            animation: fadeUp 0.3s ease both;
+        }
+
+        .export-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .btn-export {
+            flex: 1;
+            padding: 8px 6px;
+            border-radius: 8px;
+            border: 1.5px solid var(--border);
+            background: white;
+            font-size: 11px;
+            font-weight: 600;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--text-sec);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.15s;
+        }
+
+        body.dark-mode .btn-export {
+            background: #2a2d3a;
+            border-color: #3a3d4d;
+        }
+
+        .btn-export:hover {
+            border-color: var(--blue);
+            color: var(--blue);
+            background: var(--blue-light);
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #202124;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            z-index: 9999;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ── Autocomplete Search Inputs ── */
+        .point-input-wrap { position: relative; }
+        .pi-search {
+            flex: 1; border: none; outline: none; background: transparent;
+            font-size: 13px; font-family: 'DM Sans', sans-serif; color: var(--text); min-width: 0;
+        }
+        .pi-search::placeholder { color: var(--text-muted); }
+        body.dark-mode .pi-search { color: var(--text); }
+        .autocomplete-dropdown {
+            position: absolute; top: 100%; left: 0; right: 0;
+            background: var(--panel); border-radius: 0 0 10px 10px;
+            box-shadow: var(--shadow-xl); z-index: 1002;
+            max-height: 200px; overflow-y: auto; display: none;
+            border: 1px solid var(--border); border-top: none;
+        }
+        .ac-item {
+            padding: 10px 12px; font-size: 12.5px; color: var(--text);
+            cursor: pointer; display: flex; align-items: center; gap: 8px;
+            transition: background 0.1s;
+        }
+        .ac-item:hover { background: var(--blue-light); }
+        .ac-item .ac-icon { font-size: 16px; color: var(--text-muted); flex-shrink: 0; }
+        .ac-item .ac-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ac-loading { padding: 10px 12px; font-size: 12px; color: var(--text-muted); text-align: center; font-style: italic; }
+    </style>
+</head>
+
+<body>
+
+    <!-- ══════════════════════════════════════════
+     TOP SEARCH BAR
+═══════════════════════════════════════════ -->
+    <div class="topbar">
+        <div class="search-bar">
+            <div class="brand-logo">
+                <div class="logo-dots">
+                    <span></span><span></span><span></span><span></span>
+                </div>
+                <span class="brand-name">Vadodara Intelligent Routing</span>
+            </div>
+            <div class="divider-v"></div>
+            <span class="ms clock-icon"
+                style="font-size:20px;font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;color:#1a73e8">schedule</span>
+            <div class="clock-body">
+                <span id="clock-time"
+                    style="font-size:15px;font-weight:700;color:var(--text);letter-spacing:-0.4px;line-height:1.1;font-variant-numeric:tabular-nums;">--:--
+                    --</span>
+                <span id="clock-date"
+                    style="font-size:9.5px;font-weight:500;color:var(--text-muted);letter-spacing:0.2px;text-transform:uppercase;">---
+                    --, ----</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+     MAIN PANEL
+═══════════════════════════════════════════ -->
+    <div class="panel">
+
+        <!-- Route Inputs -->
+        <div class="route-section">
+            <div class="point-rows">
+                <div class="point-track">
+                    <div class="pt-dot-green"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="24"
+                            viewBox="0 0 28 38">
+                            <path
+                                d="M14 0C6.268 0 0 6.268 0 14c0 9.75 14 24 14 24S28 23.75 28 14C28 6.268 21.732 0 14 0z"
+                                fill="#1e8e3e" stroke="#fff" stroke-width="2" />
+                            <circle cx="14" cy="14" r="6" fill="#fff" />
+                        </svg></div>
+                    <div class="pt-line"></div>
+                    <div class="pt-dot-red"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="24"
+                            viewBox="0 0 28 38">
+                            <path
+                                d="M14 0C6.268 0 0 6.268 0 14c0 9.75 14 24 14 24S28 23.75 28 14C28 6.268 21.732 0 14 0z"
+                                fill="#d93025" stroke="#fff" stroke-width="2" />
+                            <circle cx="14" cy="14" r="6" fill="#fff" />
+                        </svg></div>
+                </div>
+                <div class="point-fields">
+                    <div class="point-input-wrap">
+                        <div class="point-input">
+                            <span class="pi-label">From</span>
+                            <input type="text" id="origin-input" class="pi-search" placeholder="Search or click map" autocomplete="off">
+                        </div>
+                        <div class="autocomplete-dropdown" id="origin-dropdown"></div>
+                    </div>
+                    <div class="point-input-wrap">
+                        <div class="point-input">
+                            <span class="pi-label">To</span>
+                            <input type="text" id="dest-input" class="pi-search" placeholder="Search or click map" autocomplete="off">
+                        </div>
+                        <div class="autocomplete-dropdown" id="dest-dropdown"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Instruction -->
+            <div id="instruction" style="margin-top:10px">
+                <span class="ms inst-icon"
+                    style="font-variation-settings:'FILL' 1,'wght' 400;font-size:18px;color:#f29900">location_on</span>
+                <span id="inst-text">Click on the map to set <b>Start Point</b></span>
+            </div>
+        </div>
+
+
+        <!-- Graph Statistics -->
+        <div class="graph-stats-section">
+            <div class="field-label">Graph Statistics</div>
+            <div class="graph-stats-grid">
+                <div class="gs-card">
+                    <div class="gs-val">52,847</div>
+                    <div class="gs-lbl">Nodes</div>
+                </div>
+                <div class="gs-card">
+                    <div class="gs-val">71,203</div>
+                    <div class="gs-lbl">Edges</div>
+                </div>
+                <div class="gs-card">
+                    <div class="gs-val">~400 km²</div>
+                    <div class="gs-lbl">Coverage</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls-section">
+
+            <!-- Routing Priority Tabs -->
+            <div>
+                <div class="field-label">Routing Priority</div>
+                <div class="priority-tabs" id="priorityTabs">
+                    <button class="ptab active" data-val="balanced" onclick="setPriority('balanced')">
+                        <span class="ms ptab-icon"
+                            style="font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;font-size:22px;color:#1a73e8">balance</span>
+                        <span class="ptab-title">Balanced</span>
+                        <span class="ptab-sub">Time + Safety</span>
+                    </button>
+                    <button class="ptab" data-val="time" onclick="setPriority('time')">
+                        <span class="ms ptab-icon"
+                            style="font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;font-size:22px;color:#f29900">speed</span>
+                        <span class="ptab-title">Fastest</span>
+                        <span class="ptab-sub">Min travel time</span>
+                    </button>
+                    <button class="ptab" data-val="safety" onclick="setPriority('safety')">
+                        <span class="ms ptab-icon"
+                            style="font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;font-size:22px;color:#1e8e3e">shield</span>
+                        <span class="ptab-title">Safest</span>
+                        <span class="ptab-sub">Avoid risk roads</span>
+                    </button>
+                    <button class="ptab" data-val="distance" onclick="setPriority('distance')">
+                        <span class="ms ptab-icon"
+                            style="font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;font-size:22px;color:#7c3aed">straighten</span>
+                        <span class="ptab-title">Shortest</span>
+                        <span class="ptab-sub">Min distance</span>
+                    </button>
+                </div>
+                <!-- Hidden select kept for API compatibility -->
+                <select id="mode" style="display:none">
+                    <option value="balanced">Balanced (Default)</option>
+                    <option value="time">Fastest (Traffic Aware)</option>
+                    <option value="safety">Safest (Lit Roads)</option>
+                    <option value="distance">Shortest (Direct)</option>
+                </select>
+            </div>
+
+            <!-- Vehicle Type -->
+            <div>
+                <div class="field-label">Travel Mode</div>
+                <div class="vehicle-row">
+                    <button class="vbtn active" id="vBtn-car" onclick="setVehicle('car')">
+                        <span class="ms vbtn-icon"
+                            style="font-variation-settings:'FILL' 1,'wght' 400;font-size:20px">directions_car</span> Car
+                    </button>
+                    <button class="vbtn" id="vBtn-bicycle" onclick="setVehicle('bicycle')">
+                        <span class="ms vbtn-icon"
+                            style="font-variation-settings:'FILL' 1,'wght' 400;font-size:20px">directions_bike</span>
+                        Bicycle
+                    </button>
+                    <button class="vbtn" id="vBtn-walk" onclick="setVehicle('walk')">
+                        <span class="ms vbtn-icon"
+                            style="font-variation-settings:'FILL' 1,'wght' 400;font-size:20px">directions_walk</span>
+                        Walk
+                    </button>
+                </div>
+            </div>
+
+            <!-- Traffic Hour Slider -->
+            <div class="traffic-slider-wrap">
+                <div class="traffic-header">
+                    <div class="field-label" style="margin:0">Traffic Hour</div>
+                    <span class="traffic-time-badge" id="hourDisplay">Loading…</span>
+                </div>
+                <input type="range" id="hourSlider" min="0" max="23" value="8" step="1">
+                <div class="hour-ticks">
+                    <span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="action-row">
+                <button id="clearBtn" class="btn btn-clear">✕ Clear Route</button>
+                <button id="obstacleBtn" class="btn btn-obstacle" onclick="toggleObstacleMode()">
+                    <span class="ms"
+                        style="font-variation-settings:'FILL' 1,'wght' 400;font-size:16px;vertical-align:middle">construction</span>
+                    Road Closures
+                    <span id="obsCount" class="obs-badge hidden">0</span>
+                </button>
+                <button id="rerouteBtn" class="btn btn-dstar hidden" onclick="computeReroute()">
+                    <span class="ms"
+                        style="font-variation-settings:'FILL' 1,'wght' 400;font-size:16px;vertical-align:middle">alt_route</span>
+                    Reroute with D* Lite
+                </button>
+            </div>
+
+        </div>
+
+        <!-- ── Route Stats ── -->
+        <div id="results" class="stats-section hidden">
+            <div class="stats-heading">Route Summary</div>
+            <div class="stats-grid">
+                <div class="stat-card accent-blue">
+                    <div id="timeStat" class="stat-val">--</div>
+                    <div class="stat-lbl">Travel Time</div>
+                </div>
+                <div class="stat-card accent-green">
+                    <div id="distStat" class="stat-val">--</div>
+                    <div class="stat-lbl">Distance</div>
+                </div>
+                <div class="stat-card accent-amber">
+                    <div id="nodesStat" class="stat-val">--</div>
+                    <div class="stat-lbl">Nodes Explored</div>
+                </div>
+                <div class="stat-card accent-violet">
+                    <div id="msStat" class="stat-val">--</div>
+                    <div class="stat-lbl">Compute (ms)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Simulate Drive ── -->
+        <div id="simPanel" class="sim-section hidden">
+            <div class="sec-title">Simulate Drive <div class="st-line"></div>
+            </div>
+            <div class="sim-card">
+                <div class="sim-card-title">🎬 Drive Simulation</div>
+                <div class="sim-card-sub">Watch the route animated step by step</div>
+                <button class="btn-simulate" id="simBtn" onclick="startSimulation()">
+                    Start Simulation
+                </button>
+                <div class="sim-progress-wrap">
+                    <div class="sim-fill" id="simFill"></div>
+                </div>
+                <div class="sim-status" id="simStatus"></div>
+            </div>
+        </div>
+
+        <!-- ── Trade-off Comparison ── -->
+        <div id="compareSection" class="compare-section hidden">
+            <div class="sec-title">Trade-off Comparison <div class="st-line"></div>
+            </div>
+            <table class="compare-table">
+                <thead>
+                    <tr>
+                        <th>Mode</th>
+                        <th>Time</th>
+                        <th>Dist</th>
+                        <th>Search</th>
+                    </tr>
+                </thead>
+                <tbody id="compareBody"></tbody>
+            </table>
+        </div>
+
+        <!-- ── A* vs Dijkstra Benchmark ── -->
+        <div id="benchSection" class="bench-section hidden">
+            <div class="sec-title">A* vs Dijkstra Benchmark <div class="st-line"></div>
+            </div>
+            <div class="bench-row">
+                <span class="bench-name">A*</span>
+                <div class="bench-track">
+                    <div id="astarBar" class="bench-fill astar" style="width:30%"></div>
+                </div>
+                <span id="astarNodes" class="bench-count">--</span>
+            </div>
+            <div class="bench-row">
+                <span class="bench-name">Dijkstra</span>
+                <div class="bench-track">
+                    <div id="dijkBar" class="bench-fill dijkstra" style="width:100%"></div>
+                </div>
+                <span id="dijkNodes" class="bench-count">--</span>
+            </div>
+            <div class="speedup-banner">
+                <span class="ms"
+                    style="font-size:15px;vertical-align:middle;color:#f29900;font-variation-settings:'FILL' 1">bolt</span>
+                A* explored <span id="speedupText" class="speedup-num">--</span> fewer nodes
+            </div>
+        </div>
+
+        <!-- ── D* Lite Result ── -->
+        <div id="dstarResult" class="dstar-section hidden">
+            <div class="sec-title">D* Lite Dynamic Reroute <div class="st-line"></div>
+            </div>
+            <div class="dstar-card">
+                <div class="dstar-title"><span class="ms"
+                        style="font-size:15px;vertical-align:middle;color:#7c3aed;font-variation-settings:'FILL' 1">alt_route</span>
+                    Dynamic Rerouting Result</div>
+                <div class="dstar-row">
+                    <span>Obstacles detected</span>
+                    <strong id="dstarObs">0</strong>
+                </div>
+                <div class="dstar-row">
+                    <span>D* Lite replan time</span>
+                    <strong><span id="dstarMs">--</span> ms</strong>
+                </div>
+                <div class="dstar-row">
+                    <span>A* from scratch</span>
+                    <strong><span id="astarScratchMs">--</span> ms</strong>
+                </div>
+                <div class="dstar-row" style="margin-top:6px; padding-top:8px; border-top:1px solid #d8b4fe;">
+                    <span>Speedup factor</span>
+                    <span id="dstarSpeedup" class="speedup-chip">⚡ --x faster</span>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Why This Route -->
+        <div id="whySection" class="why-section hidden">
+            <div class="sec-title">Why This Route? <div class="st-line"></div>
+            </div>
+            <div class="why-card">
+                <div class="why-row">
+                    <span class="why-label"><span class="ms"
+                            style="font-size:14px;vertical-align:middle;font-variation-settings:'FILL' 1">timer</span>
+                        Time</span>
+                    <div class="why-bar-wrap">
+                        <div class="why-bar-fill" id="whyTimeBar" style="width:0%"></div>
+                    </div>
+                    <span class="why-pct" id="whyTimePct">0%</span>
+                </div>
+                <div class="why-row">
+                    <span class="why-label"><span class="ms"
+                            style="font-size:14px;vertical-align:middle;font-variation-settings:'FILL' 1">shield</span>
+                        Safety</span>
+                    <div class="why-bar-wrap">
+                        <div class="why-bar-fill" id="whySafetyBar" style="width:0%;background:#1e8e3e"></div>
+                    </div>
+                    <span class="why-pct" id="whySafetyPct" style="color:#1e8e3e">0%</span>
+                </div>
+                <div class="why-row">
+                    <span class="why-label"><span class="ms"
+                            style="font-size:14px;vertical-align:middle;font-variation-settings:'FILL' 1">straighten</span>
+                        Distance</span>
+                    <div class="why-bar-wrap">
+                        <div class="why-bar-fill" id="whyDistBar" style="width:0%;background:#f29900"></div>
+                    </div>
+                    <span class="why-pct" id="whyDistPct" style="color:#f29900">0%</span>
+                </div>
+                <div class="why-note" id="whyNote">Select a routing mode to see weight breakdown.</div>
+            </div>
+        </div>
+
+        <!-- Export Route -->
+        <div id="exportSection" class="export-section hidden">
+            <div class="sec-title">Export Route <div class="st-line"></div>
+            </div>
+            <div class="export-row">
+                <button class="btn-export" onclick="exportJSON()"><span class="ms"
+                        style="font-size:15px;vertical-align:middle;font-variation-settings:'FILL' 1">data_object</span>
+                    JSON</button>
+                <button class="btn-export" onclick="exportGPX()"><span class="ms"
+                        style="font-size:15px;vertical-align:middle;font-variation-settings:'FILL' 1">map</span>
+                    GPX</button>
+                <button class="btn-export" onclick="exportCSV()"><span class="ms"
+                        style="font-size:15px;vertical-align:middle;font-variation-settings:'FILL' 1">table_chart</span>
+                    CSV</button>
+            </div>
+        </div>
+
+    </div><!-- /panel -->
+
+    <!-- ══════════════════════════════════════════
+     MAP & CONTROLS
+═══════════════════════════════════════════ -->
+    <div id="map"></div>
+
+    <!-- Zoom Controls (Google style) -->
+    <div class="zoom-controls">
+        <button class="zoom-btn" onclick="map.zoomIn()">+</button>
+        <button class="zoom-btn" onclick="map.zoomOut()">−</button>
+    </div>
+
+
+    <!-- Dark Mode Toggle -->
+    <button class="dark-toggle" onclick="toggleDark()" title="Toggle Dark Mode"><span class="ms" id="darkIcon"
+            style="font-size:18px;font-variation-settings:'FILL' 1">dark_mode</span></button>
+
+    <!-- Map Type Button -->
+    <button class="map-type-btn" onclick="toggleMapStyle()">
+        <span class="ms" style="font-size:16px;vertical-align:middle;font-variation-settings:'FILL' 1">layers</span> Map
+        Style
+    </button>
+
+    <!-- Route Legend -->
+    <div class="legend-bar" id="legendBar" style="display:none">
+        <div class="legend-chip">
+            <div class="legend-dot" style="background:#4285f4"></div>Balanced
+        </div>
+        <div class="legend-chip">
+            <div class="legend-dot" style="background:#1e8e3e"></div>Fastest
+        </div>
+        <div class="legend-chip">
+            <div class="legend-dot" style="background:#d93025"></div>Safest
+        </div>
+        <div class="legend-chip">
+            <div class="legend-dot" style="background:#f29900"></div>Shortest
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- Bottom Bar -->
+    <div class="bottom-bar">
+        <span>OSM + Simulated Traffic · © OpenStreetMap contributors</span>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+     JAVASCRIPT — ALL ORIGINAL LOGIC PRESERVED
+═══════════════════════════════════════════ -->
+    <script>
+        /* ─ Map init ─ */
+        const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([22.3072, 73.1812], 13);
+
+        const TILE_LAYERS = [
+            'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+            'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+            'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+        ];
+        let tileIdx = 0;
+        let tileLayer = L.tileLayer(TILE_LAYERS[0], { maxZoom: 19 }).addTo(map);
+
+        function toggleMapStyle() {
+            tileIdx = (tileIdx + 1) % TILE_LAYERS.length;
+            map.removeLayer(tileLayer);
+            tileLayer = L.tileLayer(TILE_LAYERS[tileIdx], { maxZoom: 19 }).addTo(map);
+        }
+
+        /* ─ State ─ */
+        let startMarker = null, endMarker = null, routeLine = null, heatLayer = null;
+        let compareLines = [], obstacleMarkers = [], obstacleNodeIds = [];
+        let dstarLine = null, obstacleMode = false;
+        let currentVehicle = 'car';
+        let currentRoutePath = [];
+        let simMarker = null, simRunning = false;
+
+        const MODE_COLORS = { balanced: '#4285f4', time: '#1e8e3e', safety: '#d93025', distance: '#f29900' };
+        const HOUR_LABELS = ['12 AM', '1 AM', '2 AM', '3 AM', '4 AM', '5 AM', '6 AM', '7 AM', '8 AM', '9 AM', '10 AM', '11 AM',
+            '12 PM', '1 PM', '2 PM', '3 PM', '4 PM', '5 PM', '6 PM', '7 PM', '8 PM', '9 PM', '10 PM', '11 PM'];
+        const HOUR_TAGS = {
+            0: 'Late Night', 1: 'Late Night', 2: 'Late Night', 3: 'Late Night', 4: 'Early Morning', 5: 'Early Morning',
+            6: 'Morning', 7: 'Morning Rush', 8: 'Morning Peak', 9: 'Morning Peak', 10: 'Late Morning', 11: 'Late Morning',
+            12: 'Afternoon', 13: 'Afternoon', 14: 'Afternoon', 15: 'Afternoon', 16: 'Evening', 17: 'Evening Rush',
+            18: 'Evening Peak', 19: 'Evening Peak', 20: 'Night', 21: 'Night', 22: 'Night', 23: 'Late Night'
+        };
+
+        const VEHICLE_ICONS = {
+            car: '<div style="background:#1a73e8;width:28px;height:28px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(26,115,232,0.5)"><span style="font-family:Material Symbols Rounded;font-size:16px;color:white;font-variation-settings:&quot;FILL&quot; 1">directions_car</span></div>',
+            bicycle: '<div style="background:#1e8e3e;width:28px;height:28px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(30,142,62,0.5)"><span style="font-family:Material Symbols Rounded;font-size:16px;color:white;font-variation-settings:&quot;FILL&quot; 1">directions_bike</span></div>',
+            walk: '<div style="background:#f29900;width:28px;height:28px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(242,153,0,0.5)"><span style="font-family:Material Symbols Rounded;font-size:16px;color:white;font-variation-settings:&quot;FILL&quot; 1">directions_walk</span></div>'
+        };
+
+        /* ─ Reverse Geocode via Nominatim (free, no key needed) ─ */
+        async function reverseGeocode(lat, lng) {
+            try {
+                const res = await fetch(
+                    `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=17&addressdetails=1`,
+                    { headers: { 'Accept-Language': 'en' } }
+                );
+                const data = await res.json();
+                const a = data.address || {};
+                // Build a short, readable place name — most specific part first
+                const name = a.amenity || a.shop || a.tourism || a.leisure ||
+                    a.road || a.pedestrian || a.footway ||
+                    a.neighbourhood || a.suburb || a.village ||
+                    a.town || a.city_district || a.city || '';
+                const area = a.suburb || a.neighbourhood || a.city_district ||
+                    a.village || a.town || a.city || '';
+                if (name && area && name !== area) return `${name}, ${area}`;
+                if (name) return name;
+                return `${lat.toFixed(4)}, ${lng.toFixed(4)}`; // fallback
+            } catch {
+                return `${lat.toFixed(4)}, ${lng.toFixed(4)}`; // offline fallback
+            }
+        }
+
+        /* ─ Forward Geocode + Autocomplete for manual typing ─ */
+        let _searchTimer = null;
+        async function forwardGeocode(query) {
+            try {
+                const res = await fetch(
+                    `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query + ', Vadodara, Gujarat')}&format=json&limit=5&addressdetails=1&viewbox=72.8,22.1,73.5,22.5&bounded=0`,
+                    { headers: { 'Accept-Language': 'en' } }
+                );
+                return await res.json();
+            } catch { return []; }
+        }
+
+        const ORIGIN_MARKER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="38" viewBox="0 0 28 38"><path d="M14 0C6.268 0 0 6.268 0 14c0 9.75 14 24 14 24S28 23.75 28 14C28 6.268 21.732 0 14 0z" fill="#1e8e3e" stroke="#fff" stroke-width="2"/><circle cx="14" cy="14" r="6" fill="#fff"/></svg>`;
+        const DEST_MARKER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="38" viewBox="0 0 28 38"><path d="M14 0C6.268 0 0 6.268 0 14c0 9.75 14 24 14 24S28 23.75 28 14C28 6.268 21.732 0 14 0z" fill="#d93025" stroke="#fff" stroke-width="2"/><circle cx="14" cy="14" r="6" fill="#fff"/></svg>`;
+
+        function placeOriginFromSearch(lat, lng, name) {
+            if (startMarker) map.removeLayer(startMarker);
+            startMarker = L.marker([lat, lng], {
+                icon: L.divIcon({ className: 'custom-div-icon', html: ORIGIN_MARKER_SVG, iconSize: [28, 38], iconAnchor: [14, 38] })
+            }).addTo(map);
+            document.getElementById('origin-input').value = name;
+            if (endMarker) {
+                document.getElementById('instruction').style.display = 'none';
+                calculateRoute();
+            } else {
+                document.getElementById('inst-text').innerHTML = 'Now click to set <b>Destination</b>';
+            }
+            map.setView([lat, lng], 15);
+        }
+
+        function placeDestFromSearch(lat, lng, name) {
+            if (endMarker) map.removeLayer(endMarker);
+            endMarker = L.marker([lat, lng], {
+                icon: L.divIcon({ className: 'custom-div-icon', html: DEST_MARKER_SVG, iconSize: [28, 38], iconAnchor: [14, 38] })
+            }).addTo(map);
+            document.getElementById('dest-input').value = name;
+            if (startMarker) {
+                document.getElementById('instruction').style.display = 'none';
+                calculateRoute();
+            }
+            map.setView([lat, lng], 15);
+        }
+
+        function setupAutocomplete(inputId, dropdownId, onSelect) {
+            const input = document.getElementById(inputId);
+            const dropdown = document.getElementById(dropdownId);
+            input.addEventListener('input', function() {
+                const q = this.value.trim();
+                clearTimeout(_searchTimer);
+                if (q.length < 2) { dropdown.style.display = 'none'; return; }
+                dropdown.innerHTML = '<div class="ac-loading">Searching…</div>';
+                dropdown.style.display = 'block';
+                _searchTimer = setTimeout(async () => {
+                    const results = await forwardGeocode(q);
+                    if (results.length === 0) { dropdown.innerHTML = '<div class="ac-loading">No results found</div>'; return; }
+                    dropdown.innerHTML = '';
+                    results.forEach(r => {
+                        const div = document.createElement('div');
+                        div.className = 'ac-item';
+                        const shortName = r.display_name.split(',').slice(0, 3).join(', ');
+                        div.innerHTML = '<span class="ms ac-icon" style="font-variation-settings:&apos;FILL&apos; 1">location_on</span><span class="ac-text">' + shortName + '</span>';
+                        div.addEventListener('click', () => { onSelect(parseFloat(r.lat), parseFloat(r.lon), shortName); dropdown.style.display = 'none'; });
+                        dropdown.appendChild(div);
+                    });
+                }, 400);
+            });
+        }
+        setupAutocomplete('origin-input', 'origin-dropdown', placeOriginFromSearch);
+        setupAutocomplete('dest-input', 'dest-dropdown', placeDestFromSearch);
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.point-input-wrap')) {
+                document.querySelectorAll('.autocomplete-dropdown').forEach(d => d.style.display = 'none');
+            }
+        });
+
+        /* ─ Priority tabs ─ */
+        function setPriority(val) {
+            document.getElementById('mode').value = val;
+            document.querySelectorAll('.ptab').forEach(b => b.classList.toggle('active', b.dataset.val === val));
+            if (startMarker && endMarker) calculateRoute();
+        }
+
+        /* ─ Vehicle ─ */
+        function setVehicle(v) {
+            currentVehicle = v;
+            document.querySelectorAll('.vbtn').forEach(b => b.classList.remove('active'));
+            document.getElementById('vBtn-' + v).classList.add('active');
+            if (startMarker && endMarker) calculateRoute();
+        }
+
+        /* ─ Traffic heatmap ─ */
+        function loadTraffic(hour) {
+            fetch('/api/traffic?hour=' + hour).then(r => r.json()).then(data => {
+                if (heatLayer) map.removeLayer(heatLayer);
+                heatLayer = L.heatLayer(data, {
+                    radius: 15, blur: 15, maxZoom: 17,
+                    gradient: { 0.4: '#4285f4', 0.6: '#fbbc04', 1: '#d93025' }
+                }).addTo(map);
+            });
+        }
+
+        /* ─ Sync hour from server ─ */
+        fetch('/api/current_hour').then(r => r.json()).then(data => {
+            const h = data.hour;
+            document.getElementById('hourSlider').value = h;
+            document.getElementById('hourDisplay').textContent = HOUR_LABELS[h] + ' · ' + HOUR_TAGS[h];
+            loadTraffic(h);
+        }).catch(() => {
+            loadTraffic(8);
+            document.getElementById('hourDisplay').textContent = '8 AM · Morning Peak';
+        });
+
+        /* ─ Hour slider ─ */
+        const hourSlider = document.getElementById('hourSlider');
+        hourSlider.oninput = function () {
+            const h = parseInt(this.value);
+            document.getElementById('hourDisplay').textContent = HOUR_LABELS[h] + ' · ' + HOUR_TAGS[h];
+            loadTraffic(h);
+            fetch('/api/reload_traffic?hour=' + h).then(r => r.json()).then(() => {
+                if (startMarker && endMarker) calculateRoute();
+            });
+        };
+
+        /* ─ Mode select change (fallback) ─ */
+        document.getElementById('mode').onchange = () => {
+            if (startMarker && endMarker) calculateRoute();
+        };
+
+        /* ─ Obstacle mode ─ */
+        function toggleObstacleMode() {
+            obstacleMode = !obstacleMode;
+            const btn = document.getElementById('obstacleBtn');
+            btn.classList.toggle('active', obstacleMode);
+            const inst = document.getElementById('instruction');
+            const instText = document.getElementById('inst-text');
+            if (obstacleMode) {
+                inst.style.background = '#fce8e6';
+                inst.style.color = '#8b1a13';
+                inst.style.borderColor = '#f5c6c3';
+                inst.querySelector('.inst-icon').textContent = 'construction';
+                instText.innerHTML = 'Click map to place <b>Road Closures</b>';
+                inst.style.display = 'flex';
+            } else {
+                inst.style.background = '';
+                inst.style.color = '';
+                inst.style.borderColor = '';
+                inst.querySelector('.inst-icon').textContent = 'location_on';
+                if (startMarker && endMarker) {
+                    inst.style.display = 'none';
+                } else if (startMarker) {
+                    instText.innerHTML = 'Now click to set <b>Destination</b>';
+                } else {
+                    instText.innerHTML = 'Click on the map to set <b>Start Point</b>';
+                }
+            }
+        }
+
+        /* ─ Map click ─ */
+        map.on('click', function (e) {
+            const { lat, lng } = e.latlng;
+
+            if (obstacleMode) {
+                fetch(`/api/nearest_node?lat=${lat}&lon=${lng}`).then(r => r.json()).then(data => {
+                    if (obstacleNodeIds.includes(data.node_id)) return;
+                    obstacleNodeIds.push(data.node_id);
+                    const m = L.marker([data.lat, data.lon], {
+                        icon: L.divIcon({
+                            className: 'custom-div-icon',
+                            html: '<div style="background:#d93025;width:20px;height:20px;border-radius:5px;border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:bold;box-shadow:0 2px 8px rgba(217,48,37,0.45)">✕</div>',
+                            iconSize: [20, 20], iconAnchor: [10, 10]
+                        })
+                    }).addTo(map);
+                    obstacleMarkers.push(m);
+                    const ce = document.getElementById('obsCount');
+                    ce.textContent = obstacleNodeIds.length;
+                    ce.classList.remove('hidden');
+                    if (startMarker && endMarker && obstacleNodeIds.length > 0)
+                        document.getElementById('rerouteBtn').classList.remove('hidden');
+                });
+                return;
+            }
+
+            if (!startMarker) {
+                startMarker = L.marker([lat, lng], {
+                    icon: L.divIcon({
+                        className: 'custom-div-icon',
+                        html: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="38" viewBox="0 0 28 38">
+                          <path d="M14 0C6.268 0 0 6.268 0 14c0 9.75 14 24 14 24S28 23.75 28 14C28 6.268 21.732 0 14 0z" fill="#1e8e3e" stroke="#fff" stroke-width="2"/>
+                          <circle cx="14" cy="14" r="6" fill="#fff"/>
+                        </svg>`,
+                        iconSize: [28, 38], iconAnchor: [14, 38]
+                    })
+                }).addTo(map);
+                document.getElementById('origin-input').value = 'Locating…';
+                document.getElementById('inst-text').innerHTML = 'Now click to set <b>Destination</b>';
+                reverseGeocode(lat, lng).then(name => {
+                    document.getElementById('origin-input').value = name;
+                });
+            } else if (!endMarker) {
+                endMarker = L.marker([lat, lng], {
+                    icon: L.divIcon({
+                        className: 'custom-div-icon',
+                        html: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="38" viewBox="0 0 28 38">
+                          <path d="M14 0C6.268 0 0 6.268 0 14c0 9.75 14 24 14 24S28 23.75 28 14C28 6.268 21.732 0 14 0z" fill="#d93025" stroke="#fff" stroke-width="2"/>
+                          <circle cx="14" cy="14" r="6" fill="#fff"/>
+                        </svg>`,
+                        iconSize: [28, 38], iconAnchor: [14, 38]
+                    })
+                }).addTo(map);
+                document.getElementById('dest-input').value = 'Locating…';
+                document.getElementById('instruction').style.display = 'none';
+                reverseGeocode(lat, lng).then(name => {
+                    document.getElementById('dest-input').value = name;
+                });
+                calculateRoute();
+            }
+        });
+
+        /* ─ Clear ─ */
+        document.getElementById('clearBtn').onclick = () => {
+            [startMarker, endMarker, routeLine, dstarLine, simMarker].forEach(l => { if (l) map.removeLayer(l); });
+            startMarker = endMarker = routeLine = dstarLine = simMarker = null;
+            compareLines.forEach(l => map.removeLayer(l)); compareLines = [];
+            obstacleMarkers.forEach(m => map.removeLayer(m)); obstacleMarkers = []; obstacleNodeIds = [];
+            currentRoutePath = []; simRunning = false;
+
+            document.getElementById('origin-input').value = '';
+            document.getElementById('dest-input').value = '';
+
+            const inst = document.getElementById('instruction');
+            inst.style.display = 'flex';
+            inst.style.background = ''; inst.style.color = ''; inst.style.borderColor = '';
+            inst.querySelector('.inst-icon').textContent = 'location_on';
+            document.getElementById('inst-text').innerHTML = 'Click on the map to set <b>Start Point</b>';
+
+            ['results', 'compareSection', 'benchSection', 'dstarResult', 'rerouteBtn', 'simPanel'].forEach(id =>
+                document.getElementById(id).classList.add('hidden'));
+            document.getElementById('obsCount').classList.add('hidden');
+            document.getElementById('obsCount').textContent = '0';
+            document.getElementById('simFill').style.width = '0%';
+            document.getElementById('simStatus').textContent = '';
+            document.getElementById('simBtn').innerHTML = '<span class="ms" style="font-size:16px;vertical-align:middle;font-variation-settings:&quot;FILL&quot; 1">play_arrow</span> Start Simulation';
+            document.getElementById('legendBar').style.display = 'none';
+            obstacleMode = false;
+            document.getElementById('obstacleBtn').classList.remove('active');
+        };
+
+        /* ─ Calculate Route ─ */
+        function calculateRoute() {
+            const s = startMarker.getLatLng(), e = endMarker.getLatLng();
+            const mode = document.getElementById('mode').value;
+
+            if (routeLine) map.removeLayer(routeLine);
+            compareLines.forEach(l => map.removeLayer(l)); compareLines = [];
+            currentRoutePath = [];
+
+            fetch(`/api/route?start_lat=${s.lat}&start_lon=${s.lng}&end_lat=${e.lat}&end_lon=${e.lng}&mode=${mode}&vehicle_type=${currentVehicle}`)
+                .then(r => r.json()).then(data => {
+                    if (data.status === 'success') {
+                        currentRoutePath = data.path;
+                        routeLine = L.polyline(data.path, {
+                            color: MODE_COLORS[mode] || '#4285f4',
+                            weight: 6,
+                            opacity: 0.9,
+                            lineCap: 'round',
+                            lineJoin: 'round'
+                        }).addTo(map);
+                        map.fitBounds(routeLine.getBounds(), { padding: [60, 60] });
+
+                        document.getElementById('results').classList.remove('hidden');
+                        document.getElementById('timeStat').innerText = data.stats.time_min + ' min';
+                        document.getElementById('distStat').innerText = data.stats.dist_km + ' km';
+                        document.getElementById('nodesStat').innerText = data.stats.nodes_explored;
+                        document.getElementById('msStat').innerText = data.stats.compute_ms + ' ms';
+
+                        document.getElementById('simPanel').classList.remove('hidden');
+                        document.getElementById('simBtn').innerHTML = '<span class="ms" style="font-size:16px;vertical-align:middle;font-variation-settings:&quot;FILL&quot; 1">play_arrow</span> Start Simulation';
+                        document.getElementById('simFill').style.width = '0%';
+                        document.getElementById('simStatus').textContent = '';
+                        simRunning = false;
+                        if (simMarker) { map.removeLayer(simMarker); simMarker = null; }
+                    }
+                });
+
+            fetch(`/api/compare?start_lat=${s.lat}&start_lon=${s.lng}&end_lat=${e.lat}&end_lon=${e.lng}&vehicle_type=${currentVehicle}`)
+                .then(r => r.json()).then(data => {
+                    if (data.status !== 'success') return;
+                    Object.entries(data.modes).forEach(([m, info]) => {
+                        if (m !== mode) {
+                            const line = L.polyline(info.path, {
+                                color: MODE_COLORS[m], weight: 4, opacity: 0.3, dashArray: '8 5'
+                            }).addTo(map);
+                            compareLines.push(line);
+                        }
+                    });
+                    const tbody = document.getElementById('compareBody');
+                    tbody.innerHTML = '';
+                    ['balanced', 'time', 'safety', 'distance'].forEach(m => {
+                        const info = data.modes[m];
+                        if (!info) return;
+                        const tr = document.createElement('tr');
+                        if (m === mode) tr.className = 'active-mode';
+                        tr.innerHTML = `<td><span class="mode-dot" style="background:${MODE_COLORS[m]}"></span>${info.label}</td>
+                    <td>${info.time_min}m</td><td>${info.dist_km}km</td>
+                    <td style="color:var(--text-muted)">${info.nodes_explored}</td>`;
+                        tbody.appendChild(tr);
+                    });
+                    document.getElementById('compareSection').classList.remove('hidden');
+
+                    const b = data.benchmark;
+                    const maxNodes = Math.max(b.astar.nodes_explored, b.dijkstra.nodes_explored);
+                    document.getElementById('astarBar').style.width = (b.astar.nodes_explored / maxNodes * 100) + '%';
+                    document.getElementById('dijkBar').style.width = (b.dijkstra.nodes_explored / maxNodes * 100) + '%';
+                    document.getElementById('astarNodes').textContent = b.astar.nodes_explored + ' nodes';
+                    document.getElementById('dijkNodes').textContent = b.dijkstra.nodes_explored + ' nodes';
+                    document.getElementById('speedupText').textContent = b.speedup_nodes + 'x';
+                    document.getElementById('benchSection').classList.remove('hidden');
+
+                    document.getElementById('legendBar').style.display = 'flex';
+                });
+
+            if (obstacleNodeIds.length > 0)
+                document.getElementById('rerouteBtn').classList.remove('hidden');
+        }
+
+        /* ─ Drive Simulation ─ */
+        function startSimulation() {
+            if (!currentRoutePath || currentRoutePath.length < 2) return;
+            if (simRunning) {
+                simRunning = false;
+                document.getElementById('simBtn').innerHTML = '<span class="ms" style="font-size:16px;vertical-align:middle;font-variation-settings:&quot;FILL&quot; 1">play_arrow</span> Start Simulation';
+                document.getElementById('simStatus').textContent = 'Paused.';
+                return;
+            }
+            if (simMarker) { map.removeLayer(simMarker); simMarker = null; }
+
+            const icon = L.divIcon({
+                className: 'custom-div-icon',
+                html: VEHICLE_ICONS[currentVehicle],
+                iconSize: [24, 24], iconAnchor: [12, 12]
+            });
+            simMarker = L.marker(currentRoutePath[0], { icon: icon }).addTo(map);
+            simRunning = true;
+            document.getElementById('simBtn').innerHTML = '<span class="ms" style="font-size:16px;vertical-align:middle;font-variation-settings:&quot;FILL&quot; 1">pause</span> Pause';
+            document.getElementById('simStatus').textContent = 'Driving…';
+
+            let step = 0;
+            const total = currentRoutePath.length;
+            const stepDelay = { car: 200, bicycle: 300, walk: 450 };
+            const delay = stepDelay[currentVehicle] || 200;
+
+            function nextStep() {
+                if (!simRunning) return;
+                if (step >= total - 1) {
+                    simRunning = false;
+                    document.getElementById('simBtn').innerHTML = '<span class="ms" style="font-size:16px;vertical-align:middle;font-variation-settings:&quot;FILL&quot; 1">replay</span> Restart';
+                    document.getElementById('simStatus').textContent = 'Arrived at destination!';
+                    document.getElementById('simFill').style.width = '100%';
+                    return;
+                }
+                step++;
+                simMarker.setLatLng(currentRoutePath[step]);
+                map.panTo(currentRoutePath[step], { animate: true, duration: 0.15 });
+                const pct = Math.round((step / (total - 1)) * 100);
+                document.getElementById('simFill').style.width = pct + '%';
+                document.getElementById('simStatus').textContent = `${pct}% — ${total - 1 - step} steps remaining`;
+                setTimeout(nextStep, delay);
+            }
+            setTimeout(nextStep, delay);
+        }
+
+        /* ─ D* Lite Reroute ─ */
+        function computeReroute() {
+            if (!startMarker || !endMarker || obstacleNodeIds.length === 0) return;
+            const s = startMarker.getLatLng(), e = endMarker.getLatLng();
+            const mode = document.getElementById('mode').value;
+            if (dstarLine) { map.removeLayer(dstarLine); dstarLine = null; }
+
+            fetch('/api/reroute', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    start_lat: s.lat, start_lon: s.lng,
+                    end_lat: e.lat, end_lon: e.lng,
+                    obstacle_node_ids: obstacleNodeIds,
+                    mode: mode, vehicle_type: currentVehicle
+                })
+            }).then(r => r.json()).then(data => {
+                if (data.status !== 'success') return;
+                if (data.dstar.path.length > 0) {
+                    dstarLine = L.polyline(data.dstar.path, {
+                        color: '#7c3aed', weight: 6, opacity: 0.9, dashArray: '12 6'
+                    }).addTo(map);
+                }
+                document.getElementById('dstarResult').classList.remove('hidden');
+                document.getElementById('dstarObs').textContent = data.obstacles_count;
+                document.getElementById('dstarMs').textContent = data.dstar.total_ms;
+                document.getElementById('astarScratchMs').textContent = data.astar_scratch.compute_ms;
+                document.getElementById('dstarSpeedup').textContent = data.speedup + 'x faster';
+            });
+        }
+
+        /* ─ Real-Time Clock ─ */
+        (function startClock() {
+            const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+            function updateClock() {
+                const now = new Date();
+                let h = now.getHours();
+                const m = String(now.getMinutes()).padStart(2, '0');
+                const s = String(now.getSeconds()).padStart(2, '0');
+                const ampm = h >= 12 ? 'PM' : 'AM';
+                h = h % 12 || 12;
+
+                const day = DAYS[now.getDay()];
+                const date = now.getDate();
+                const mon = MONTHS[now.getMonth()];
+
+                document.getElementById('clock-time').textContent = `${h}:${m}:${s} ${ampm}`;
+                document.getElementById('clock-date').textContent = `${day}, ${mon} ${date}`;
+
+
+            }
+
+            updateClock();
+            setInterval(updateClock, 1000);
+        })();
+
+        /* ─ Dark Mode ─ */
+        function toggleDark() {
+            document.body.classList.toggle('dark-mode');
+            const btn = document.querySelector('.dark-toggle');
+            const icon = document.getElementById('darkIcon');
+            icon.textContent = document.body.classList.contains('dark-mode') ? 'light_mode' : 'dark_mode';
+        }
+
+        /* ─ Toast ─ */
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        /* ─ Why This Route weights ─ */
+        const MODE_WEIGHTS = {
+            balanced: { time: 40, safety: 40, distance: 20, note: 'Balanced mode: equal priority on time and safety, with lighter distance weighting.' },
+            time: { time: 80, safety: 10, distance: 10, note: 'Fastest mode: heavily optimises for minimum travel time, using traffic-aware edge weights.' },
+            safety: { time: 20, safety: 70, distance: 10, note: 'Safest mode: prioritises well-lit, lower-risk roads. Time and distance are secondary.' },
+            distance: { time: 10, safety: 10, distance: 80, note: 'Shortest mode: minimises total distance. May use smaller roads regardless of traffic.' }
+        };
+
+        function updateWhyRoute(mode) {
+            const w = MODE_WEIGHTS[mode] || MODE_WEIGHTS.balanced;
+            document.getElementById('whyTimeBar').style.width = w.time + '%';
+            document.getElementById('whyTimePct').textContent = w.time + '%';
+            document.getElementById('whySafetyBar').style.width = w.safety + '%';
+            document.getElementById('whySafetyPct').textContent = w.safety + '%';
+            document.getElementById('whyDistBar').style.width = w.distance + '%';
+            document.getElementById('whyDistPct').textContent = w.distance + '%';
+            document.getElementById('whyNote').textContent = w.note;
+            document.getElementById('whySection').classList.remove('hidden');
+            document.getElementById('exportSection').classList.remove('hidden');
+        }
+
+        /* ─ Patch setPriority to also update Why Route ─ */
+        const _origSetPriority = setPriority;
+        window.setPriority = function (val) {
+            _origSetPriority(val);
+            if (document.getElementById('whySection') && !document.getElementById('whySection').classList.contains('hidden')) {
+                updateWhyRoute(val);
+            }
+        };
+
+        /* ─ Patch calculateRoute to show Why + Export after route ─ */
+        const _origCalc = calculateRoute;
+        window.calculateRoute = function () {
+            _origCalc();
+            setTimeout(() => {
+                const mode = document.getElementById('mode').value;
+                updateWhyRoute(mode);
+            }, 600);
+        };
+
+        /* ─ Export JSON ─ */
+        function exportJSON() {
+            if (!currentRoutePath || currentRoutePath.length === 0) { showToast('No route to export'); return; }
+            const data = {
+                system: 'Vadodara Intelligent Routing',
+                mode: document.getElementById('mode').value,
+                vehicle: currentVehicle,
+                stats: {
+                    time_min: document.getElementById('timeStat').innerText,
+                    dist_km: document.getElementById('distStat').innerText,
+                    nodes_explored: document.getElementById('nodesStat').innerText,
+                    compute_ms: document.getElementById('msStat').innerText
+                },
+                path: currentRoutePath.map(([lat, lng]) => ({ lat, lng }))
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = 'vadodara_route.json'; a.click();
+            showToast('JSON exported successfully');
+        }
+
+        /* ─ Export GPX ─ */
+        function exportGPX() {
+            if (!currentRoutePath || currentRoutePath.length === 0) { showToast('No route to export'); return; }
+            const pts = currentRoutePath.map(([lat, lng]) =>
+                `    <trkpt lat="${lat.toFixed(6)}" lon="${lng.toFixed(6)}"></trkpt>`).join('\n');
+            const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Vadodara Intelligent Routing">
+  <trk><name>Vadodara Route</name><trkseg>
+${pts}
+  </trkseg></trk>
+</gpx>`;
+            const blob = new Blob([gpx], { type: 'application/gpx+xml' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = 'vadodara_route.gpx'; a.click();
+            showToast('GPX exported successfully');
+        }
+
+        /* ─ Export CSV ─ */
+        function exportCSV() {
+            if (!currentRoutePath || currentRoutePath.length === 0) { showToast('No route to export'); return; }
+            const rows = ['index,latitude,longitude', ...currentRoutePath.map(([lat, lng], i) => `${i},${lat.toFixed(6)},${lng.toFixed(6)}`)];
+            const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = 'vadodara_route.csv'; a.click();
+            showToast('CSV exported successfully');
+        }
+
+        /* ─ Also hide Why+Export on clear ─ */
+        const _origClearBtn = document.getElementById('clearBtn').onclick;
+        document.getElementById('clearBtn').onclick = function () {
+            _origClearBtn && _origClearBtn();
+            document.getElementById('whySection').classList.add('hidden');
+            document.getElementById('exportSection').classList.add('hidden');
+        };
+
+    </script>
+</body>
+
+</html>
